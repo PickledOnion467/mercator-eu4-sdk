@@ -67,6 +67,9 @@ int main(int argc,char** argv) {
     const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
     std::cout<<"countries="<<scenario.countries.size()-1<<" snapshot_ms="<<elapsed<<"\n";
     const auto& g=scenario.geography;
+    std::cout<<"active_relations="<<scenario.international.active_relations.size()
+             <<" active_wars="<<scenario.international.active_wars.size()
+             <<" international_diagnostics="<<scenario.international.diagnostics.size()<<"\n";
     std::cout<<"areas="<<g.areas.size()-1<<" regions="<<g.regions.size()-1
              <<" superregions="<<g.superregions.size()-1<<" continents="<<g.continents.size()-1
              <<" terrain_bytes="<<g.terrain_indices.size()<<" river_bytes="<<g.river_indices.size()<<"\n";

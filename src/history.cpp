@@ -1,4 +1,5 @@
 #include "mercator/eu4/history.hpp"
+#include "mercator/eu4/data_files.hpp"
 #include <algorithm>
 #include <charconv>
 #include <fstream>
@@ -45,18 +46,19 @@ ProvinceHistory evaluate_province(const script::Document& document, std::uint16_
   return out;
 }
 std::vector<ProvinceHistory> load_province_history(const std::filesystem::path& root, std::uint32_t date, std::uint32_t max_id) {
+  return load_province_history(DataFiles(root),date,max_id);
+}
+std::vector<ProvinceHistory> load_province_history(const DataFiles& files,std::uint32_t date,std::uint32_t max_id) {
   std::vector<ProvinceHistory> result(max_id+1);
-  const auto path=root/"history"/"provinces";
-  for(const auto& entry:std::filesystem::directory_iterator(path)) {
-    if(!entry.is_regular_file() || entry.path().extension()!=".txt") continue;
-    const auto name=entry.path().filename().string();
+  for(const auto& entry : files.list("history/provinces",".txt")) {
+    const auto name=entry.filename().string();
     std::uint32_t id=0; auto [end,ec]=std::from_chars(name.data(),name.data()+name.size(),id);
     if(ec!=std::errc{} || id==0 || id>max_id || id>UINT16_MAX || (end!=name.data()+name.size() && *end!=' ' && *end!='-')) continue;
-    std::ifstream file(entry.path(),std::ios::binary);
+    std::ifstream file(files.resolve(entry),std::ios::binary);
     if(!file || result[id].original_id)
       throw std::runtime_error("Unreadable or duplicate province history: "+name);
     std::string contents(std::istreambuf_iterator<char>{file},{});
-    result[id]=evaluate_province(script::parse(contents,entry.path().string()),static_cast<std::uint16_t>(id),date);
+    result[id]=evaluate_province(script::parse(contents,files.resolve(entry).string()),static_cast<std::uint16_t>(id),date);
   }
   return result;
 }

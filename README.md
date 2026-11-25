@@ -1,5 +1,56 @@
 # Project Mercator EU4 SDK
 
+## Mod overlays, international history, trade and saves
+
+Use DataFiles with the vanilla directory and an ordered vector of enabled Mod descriptors.
+The last enabled layer wins an exact relative filename conflict. A replace_path removes
+matching lower-layer paths by directory component. Dependencies must be enabled earlier by
+exact name. The SDK accepts explicit application-specific Workshop content directories and
+the EU4 user-data directory. It does not read the launcher playset database or discover
+Steam libraries automatically. Local descriptor archive fields are recognized and rejected
+with an explicit diagnostic. Native ZIP mounting, full case and precedence parity with the
+launcher, and total-conversion validation remain open.
+
+Map, geography, country and province history, and English localization now take the same
+overlay. Regular localization files apply in layer order followed by localisation/replace.
+The launcher and the game can have additional localization rules. Duplicate definitions
+with different filenames, nonstandard map filenames and DLC selection remain limitations.
+
+    eu4_mods GAME_ROOT USER_DATA WORKSHOP_APP_DIRECTORY [ENABLED_MOD_NAME_OR_ID ...]
+    eu4_trade GAME_ROOT OUTPUT.svg
+    eu4_inventory GAME_ROOT OUTPUT.tsv
+
+The scenario snapshot includes dated bilateral relations and active wars. Relations use
+inclusive starts and exclusive ends as an SDK convention. War participant additions
+and removals apply in chronological and source order. The local snapshot reports 171 modeled
+relations, zero active wars under these rules and 15 international-history diagnostics.
+HRE chronology, other nonbilateral records, battle outcomes, military formation deployment
+and simulation remain outside the evaluator.
+
+TradeNetwork stores node membership, locations, inland flags, directed CSR edges and path
+province ranges. The installed data yielded 80 nodes and 159 routes. The SVG plots straight
+connections between bitmap province centroids. It approximates routes at the map seam
+and leaves out game control points, trade prices, trade power, and steering calculations.
+
+The inventory reports declaration and context candidates with relative file and source line.
+It scanned 834 installed files with zero parser errors. It is an index of observed source
+keys, not a registry of engine built-ins. Context matching does not determine legal scopes,
+trigger meaning, effect behavior or AI evaluation. Directories outside its scan list and
+generated runtime scripts are outside coverage.
+
+The installed defines describe AE_PROVINCE_CAP as a per-province development cap shared with
+warscore costing. With the installed value of 30, inputs 29, 30 and 31 give capped inputs
+29, 30 and 30. These are boundary cases for that cap only. They make no claim about peace
+terms, multipliers, rounding, or total aggressive expansion. Full public formula research
+and game-derived reference scenarios remain open.
+
+The save API identifies EU4txt, EU4bin and ZIP containers. It parses uncompressed EU4txt
+into the ordered script document. ZIP and binary are identified only. The archived Rust
+[eu4save](https://github.com/rakaly/eu4save/blob/master/LICENSE.txt) project is MIT and has
+moved into the MIT [Jomini](https://github.com/rakaly/jomini/blob/master/LICENSE.txt) repository.
+They are candidates for optional compressed and binary reading. No external code was
+incorporated. Binary token data and Ironman parity are outside the SDK.
+
 ## 1444 scenario and previews
 
 Call load_scenario(root, 14441111) from mercator/eu4/scenario.hpp. The snapshot owns the map, date, both CSR graphs, province histories, countries and geography. Original province IDs index the province vectors and bitmap. Country records retain their original tags. The owner vector maps each original province ID to a compact country index. Zero denotes unassigned. Unresolved tags are reported separately.

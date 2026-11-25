@@ -5,6 +5,7 @@
 #include <vector>
 
 namespace mercator::eu4 {
+class DataFiles;
 struct Province { std::uint32_t rgb = 0; bool sea = false; bool lake = false; bool wasteland = false;
   std::uint32_t min_x = UINT32_MAX, min_y = UINT32_MAX, max_x = 0, max_y = 0, pixel_count = 0;
   double centroid_x = 0, centroid_y = 0;
@@ -23,4 +24,5 @@ struct Map {
   std::uint16_t at(std::uint32_t x, std::uint32_t y) const { return pixels.at(std::size_t(y)*width+x); }
 };
 Map load_map(const std::filesystem::path& game_root);
+Map load_map(const DataFiles& files);
 }

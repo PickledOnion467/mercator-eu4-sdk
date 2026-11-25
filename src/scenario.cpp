@@ -1,4 +1,5 @@
 #include "mercator/eu4/scenario.hpp"
+#include "mercator/eu4/data_files.hpp"
 #include <algorithm>
 #include <charconv>
 #include <fstream>
@@ -12,13 +13,6 @@ script::Document read_script(const path& file) {
   std::ifstream input(file,std::ios::binary);
   if(!input) throw std::runtime_error("Cannot open " + file.string());
   return script::parse(std::string(std::istreambuf_iterator<char>(input),{}),file.string());
-}
-std::vector<path> files(const path& directory,const char* extension) {
-  std::vector<path> result;
-  for(const auto& file : directory_iterator(directory))
-    if(file.is_regular_file() && file.path().extension()==extension) result.push_back(file.path());
-  std::sort(result.begin(),result.end());
-  return result;
 }
 int integer(std::string_view value) {
   int result=0;
@@ -61,15 +55,19 @@ void country_history(Country& country,const script::Document& doc,std::uint32_t 
 }
 
 Scenario load_scenario(const std::filesystem::path& root,std::uint32_t date) {
+  return load_scenario(DataFiles(root),date);
+}
+Scenario load_scenario(const DataFiles& data,std::uint32_t date) {
   Scenario result;
   result.date=date;
-  result.map=load_map(root);
-  result.geography=load_geography(root,result.map);
-  result.provinces=load_province_history(root,date,static_cast<unsigned>(result.map.provinces.size()-1));
+  result.map=load_map(data);
+  result.geography=load_geography(data,result.map);
+  result.international=load_international_history(data,date);
+  result.provinces=load_province_history(data,date,static_cast<unsigned>(result.map.provinces.size()-1));
   result.countries.emplace_back();
   std::unordered_map<std::string,unsigned> tags;
-  for(const auto& file : files(root/"common"/"country_tags",".txt")) {
-    const auto registry=read_script(file);
+  for(const auto& file : data.list("common/country_tags",".txt")) {
+    const auto registry=read_script(data.resolve(file));
     for(auto id : registry.children(0)) {
       const auto& node=registry.nodes[id];
       if(node.key.size()!=3 || node.block) continue;
@@ -81,7 +79,7 @@ Scenario load_scenario(const std::filesystem::path& root,std::uint32_t date) {
       const path relative(node.value);
       if(relative.has_root_path() || std::find(relative.begin(),relative.end(),path(".."))!=relative.end())
         throw std::runtime_error("Invalid country definition path: "+node.value);
-      const auto definition=read_script(root/"common"/relative);
+      const auto definition=read_script(data.resolve("common"/relative));
       const auto colors=definition.children(0,"color");
       if(colors.size()!=1) throw std::runtime_error("Missing or duplicate color: "+definition.source);
       const auto channels=definition.children(colors.front());
@@ -92,17 +90,20 @@ Scenario load_scenario(const std::filesystem::path& root,std::uint32_t date) {
         country.color[i]=static_cast<unsigned char>(channel);
       }
       auto flag=std::filesystem::path("gfx")/"flags"/(country.tag+".tga");
-      if(std::filesystem::is_regular_file(root/flag)) country.flag=std::move(flag);
+      if(!data.resolve(flag).empty()) country.flag=std::move(flag);
       result.countries.push_back(std::move(country));
     }
   }
-  for(const auto& file : files(root/"history"/"countries",".txt")) {
+  for(const auto& file : data.list("history/countries",".txt")) {
     const auto found=tags.find(file.filename().string().substr(0,3));
-    if(found!=tags.end()) country_history(result.countries[found->second],read_script(file),date);
+    if(found!=tags.end()) country_history(result.countries[found->second],read_script(data.resolve(file)),date);
   }
-  for(const auto& file : files(root/"localisation",".yml")) {
+  auto localization=data.list("localisation",".yml");
+  const auto replacements=data.list("localisation/replace",".yml");
+  localization.insert(localization.end(),replacements.begin(),replacements.end());
+  for(const auto& file : localization) {
     if(!file.stem().string().ends_with("_l_english")) continue;
-    std::ifstream input(file,std::ios::binary);
+    std::ifstream input(data.resolve(file),std::ios::binary);
     for(std::string line; std::getline(input,line);) {
       const auto start=line.find_first_not_of(" \t");
       if(start==line.npos || line.size()-start<5 || line[start+3]!=':') continue;

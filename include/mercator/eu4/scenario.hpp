@@ -32,14 +32,17 @@ struct Geography {
   const Point& port(unsigned id) const { return positions.at(id)[3]; }
 };
 Geography load_geography(const std::filesystem::path& root,const Map& map);
+Geography load_geography(const DataFiles& files,const Map& map);
 struct Scenario {
   std::uint32_t date=0;
   Map map;
   Geography geography;
+  InternationalHistory international;
   std::vector<ProvinceHistory> provinces; // Original province ID indexes this vector.
   std::vector<Country> countries; // Slot zero is unassigned.
   std::vector<std::uint32_t> owner; // Original province ID -> compact country index.
   std::vector<std::string> unresolved_owner_tags;
 };
 Scenario load_scenario(const std::filesystem::path& root, std::uint32_t date);
+Scenario load_scenario(const DataFiles& files, std::uint32_t date);
 }

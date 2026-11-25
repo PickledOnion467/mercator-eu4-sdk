@@ -1,4 +1,5 @@
 #include "mercator/eu4/scenario.hpp"
+#include "mercator/eu4/data_files.hpp"
 #include <algorithm>
 #include <charconv>
 #include <fstream>
@@ -82,21 +83,24 @@ Ids hierarchy(const script::Document& doc,const Names& children_names,Names& nam
 }
 }
 Geography load_geography(const std::filesystem::path& root,const Map& map) {
-  const auto dir=root/"map";
+  return load_geography(DataFiles(root),map);
+}
+Geography load_geography(const DataFiles& files,const Map& map) {
+  const auto dir=std::filesystem::path("map");
   Geography g;
   const auto count=map.provinces.size();
   g.area.resize(count); g.continent.resize(count); g.climate.resize(count);
-  membership(read_script(dir/"area.txt"),g.areas,g.area);
-  membership(read_script(dir/"continent.txt"),g.continents,g.continent);
-  membership(read_script(dir/"climate.txt"),g.climates,g.climate);
-  const auto by_area=hierarchy(read_script(dir/"region.txt"),g.areas,g.regions,"areas");
-  const auto by_region=hierarchy(read_script(dir/"superregion.txt"),g.regions,g.superregions,nullptr);
+  membership(read_script(files.resolve(dir/"area.txt")),g.areas,g.area);
+  membership(read_script(files.resolve(dir/"continent.txt")),g.continents,g.continent);
+  membership(read_script(files.resolve(dir/"climate.txt")),g.climates,g.climate);
+  const auto by_area=hierarchy(read_script(files.resolve(dir/"region.txt")),g.areas,g.regions,"areas");
+  const auto by_region=hierarchy(read_script(files.resolve(dir/"superregion.txt")),g.regions,g.superregions,nullptr);
   for(auto area : g.area) {
     const auto region=by_area[area];
     g.region.push_back(region);
     g.superregion.push_back(by_region[region]);
   }
-  const auto positions=read_script(dir/"positions.txt");
+  const auto positions=read_script(files.resolve(dir/"positions.txt"));
   g.positions.resize(count);
   for(auto id : positions.children(0)) {
     const auto p=number(positions.nodes[id].key);
@@ -107,9 +111,9 @@ Geography load_geography(const std::filesystem::path& root,const Map& map) {
       for(unsigned i=0;i<7;++i) g.positions[p][i]={coordinate(positions,entries[2*i]),coordinate(positions,entries[2*i+1])};
     }
   }
-  g.terrain_indices=indexed_bitmap(dir/"terrain.bmp",map);
-  g.river_indices=indexed_bitmap(dir/"rivers.bmp",map);
-  const auto terrain=read_script(dir/"terrain.txt");
+  g.terrain_indices=indexed_bitmap(files.resolve(dir/"terrain.bmp"),map);
+  g.river_indices=indexed_bitmap(files.resolve(dir/"rivers.bmp"),map);
+  const auto terrain=read_script(files.resolve(dir/"terrain.txt"));
   std::unordered_map<std::string,unsigned> categories;
   g.terrains.emplace_back();
   Ids overrides(count);

@@ -1,4 +1,5 @@
 #include "mercator/eu4/map.hpp"
+#include "mercator/eu4/data_files.hpp"
 #include <charconv>
 #include <fstream>
 #include <regex>
@@ -36,8 +37,11 @@ void mark_list(std::string_view text, const char* key, std::vector<Province>& pr
 }
 }
 Map load_map(const std::filesystem::path& game_root) {
-  const auto directory = game_root / "map";
-  auto config = read_text(directory / "default.map");
+  return load_map(DataFiles(game_root));
+}
+Map load_map(const DataFiles& files) {
+  const auto directory = std::filesystem::path("map");
+  auto config = read_text(files.resolve(directory / "default.map"));
   auto setting = [&](const char* key) {
     std::smatch match;
     if (!std::regex_search(config, match, std::regex(std::string(R"((?:^|\n)\s*)")+key+R"(\s*=\s*(\d+))"))) throw std::runtime_error(std::string("Missing ")+key);
@@ -47,7 +51,7 @@ Map load_map(const std::filesystem::path& game_root) {
   map.width = setting("width"); map.height = setting("height");
   map.provinces.resize(setting("max_provinces")+1);
   std::unordered_map<std::uint32_t, std::uint16_t> colors;
-  std::ifstream definitions(directory / "definition.csv", std::ios::binary);
+  std::ifstream definitions(files.resolve(directory / "definition.csv"), std::ios::binary);
   if (!definitions) throw std::runtime_error("Cannot open definition.csv");
   std::string line;
   while (std::getline(definitions, line)) {
@@ -67,8 +71,8 @@ Map load_map(const std::filesystem::path& game_root) {
   mark_list(config, "sea_starts", map.provinces, &Province::sea);
   mark_list(config, "lakes", map.provinces, &Province::lake);
   // The installed vanilla map declares impassable provinces in climate.txt.
-  mark_list(read_text(directory / "climate.txt"), "impassable", map.provinces, &Province::wasteland);
-  std::ifstream file(directory / "provinces.bmp", std::ios::binary);
+  mark_list(read_text(files.resolve(directory / "climate.txt")), "impassable", map.provinces, &Province::wasteland);
+  std::ifstream file(files.resolve(directory / "provinces.bmp"), std::ios::binary);
   if (!file) throw std::runtime_error("Cannot open provinces.bmp");
   unsigned char header[54]{}; file.read(reinterpret_cast<char*>(header), sizeof header);
   if (!file || header[0]!='B' || header[1]!='M' || u32(header+18)!=map.width || (u32(header+22)&0x7fffffff)!=map.height || u16(header+28)!=24 || u32(header+30)!=0) throw std::runtime_error("Unsupported province BMP");
@@ -110,7 +114,7 @@ Map load_map(const std::filesystem::path& game_root) {
     if (y+1<map.height) neighbor(map.at(x,y+1));
   }
   for (auto& p : map.provinces) if (p.pixel_count) { p.centroid_x /= p.pixel_count; p.centroid_y /= p.pixel_count; }
-  std::ifstream specials(directory / "adjacencies.csv", std::ios::binary);
+  std::ifstream specials(files.resolve(directory / "adjacencies.csv"), std::ios::binary);
   if (specials) while (std::getline(specials,line)) {
     const auto comment = line.find('#'); if (comment != std::string::npos) line.resize(comment);
     std::string_view fields[4]; std::size_t start=0; bool valid=true;
