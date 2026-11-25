@@ -11,7 +11,12 @@ ProvinceHistory evaluate_province(const script::Document& document, std::uint16_
   auto apply=[&](std::uint32_t parent) {
     for(auto child : document.children(parent)) {
       const auto& n=document.nodes[child];
-      if(n.block) continue;
+      const auto record_unhandled=[&] {
+        if(!n.key.empty() && !script::date_key(n.key) &&
+           std::find(out.unhandled_history_keys.begin(),out.unhandled_history_keys.end(),n.key)==out.unhandled_history_keys.end())
+          out.unhandled_history_keys.push_back(n.key);
+      };
+      if(n.block) { record_unhandled(); continue; }
       auto set_number=[&](int& target) { int value=0; auto [end,ec]=std::from_chars(n.value.data(),n.value.data()+n.value.size(),value); if(ec==std::errc{} && end==n.value.data()+n.value.size()) target=value; };
       if(n.key=="owner") out.owner=n.value;
       else if(n.key=="controller") out.controller=n.value;
@@ -28,6 +33,7 @@ ProvinceHistory evaluate_province(const script::Document& document, std::uint16_
       else if(n.key=="remove_core") std::erase(out.cores,n.value);
       else if(n.key=="add_claim") out.claims.push_back(n.value);
       else if(n.key=="remove_claim") std::erase(out.claims,n.value);
+      else record_unhandled();
     }
   };
   apply(0);
@@ -47,6 +53,8 @@ std::vector<ProvinceHistory> load_province_history(const std::filesystem::path& 
     std::uint32_t id=0; auto [end,ec]=std::from_chars(name.data(),name.data()+name.size(),id);
     if(ec!=std::errc{} || id==0 || id>max_id || id>UINT16_MAX || (end!=name.data()+name.size() && *end!=' ' && *end!='-')) continue;
     std::ifstream file(entry.path(),std::ios::binary);
+    if(!file || result[id].original_id)
+      throw std::runtime_error("Unreadable or duplicate province history: "+name);
     std::string contents(std::istreambuf_iterator<char>{file},{});
     result[id]=evaluate_province(script::parse(contents,entry.path().string()),static_cast<std::uint16_t>(id),date);
   }

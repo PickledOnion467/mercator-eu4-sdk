@@ -1,12 +1,31 @@
 # Project Mercator EU4 SDK
 
+## 1444 scenario and previews
+
+Call load_scenario(root, 14441111) from mercator/eu4/scenario.hpp. The snapshot owns the map, date, both CSR graphs, province histories, countries and geography. Original province IDs index the province vectors and bitmap. Country records retain their original tags. The owner vector maps each original province ID to a compact country index. Zero denotes unassigned. Unresolved tags are reported separately.
+
+Country records include exact definition RGB, base English names, relative flag paths, capitals, government and rank, primary culture, state religion, technology group, unit type, and selected monarch and heir fields. Unhandled top-level history commands for the selected date are reported per record. Examples include government reforms, estate setup, revolt blocks, provincial modifiers and tribal ownership. Succession, regencies, unions, and other gameplay initialization remain unevaluated.
+
+Geography vectors indexed by province ID contain area, region, superregion, continent, climate and terrain indices. Their name tables reserve zero for unknown. Terrain uses explicit province overrides first and the most frequent mapped category otherwise. Tree-based terrain and game terrain parity remain unverified. Terrain and river rasters contain top-left row-major palette indices, one byte per pixel. River topology and crossing effects remain outside this loader.
+
+Positions retain seven raw coordinate pairs. City, standing army and port accessors select slots 0, 1 and 3. For continuous bitmap coordinates use image Y = height minus raw Y, then floor for pixel lookup. This transform was tested on five city positions. Port attachment and other placement rules remain unverified.
+
+Run the preview executable with a game root and an existing output directory, then convert the emitted PPM files using the standard-library-only converter.
+
+    eu4_preview GAME_ROOT OUTPUT_DIRECTORY
+    python tools/ppm_to_png.py OUTPUT_DIRECTORY/political.ppm political.png
+
+Political interiors use exact definition RGB. Water, impassable and unowned land use fixed colors. Boundaries darken one side of a color or ownership change. Province IDs, cultures, religions and trade goods use a deterministic FNV-1a hash of the identifier. Development uses a ramp based on the sum of tax, production and manpower, clamped at 40.
+
+Set the optional CMake cache variable EU4_TEST_ROOT for the installed 1444 CTest check. The local map had 974 tags, 889 areas, 93 regions, 25 superregions and eight continents, with zero unresolved owner tags. One measured Debug snapshot took 7,057 ms before rendering. The integration check samples Stockholm, Paris, London, Constantinople and Hanseong against the installation files and bitmap. It does not establish executable parity.
+
 Independent C++20 map ingestion library. EU4 installation data is read at runtime and is not distributed here. On this system, configure and build in an MSVC x64 environment initialized by `C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat`, using `cmake -G Ninja`. Run `eu4_map_check <EU4 installation directory> [preview.ppm]`.
 
 Current coverage: 24-bit uncompressed province BMP, `definition.csv`, dimensions and sea/lake/wasteland lists from `default.map`. Pixels are contiguous row-major `uint16_t` IDs; province metadata is directly indexed by the original EU4 ID. This representation is suitable for a later adapter to Alice's generated containers.
 
 Validated on the local installation: MSVC 19.51.36260, CMake 4.4.4, Windows SDK 10.0.26100.0; 5632×2048 pixels, 4942 configured province slots, zero unmapped pixels, ten duplicate RGB entries, 668 sea entries, 125 lake entries. The ten duplicate colors pair random new world definition IDs 3600–3609 with 3610–3619; the current loader resolves these to the first definition. How the proprietary game executable resolves them is unverified. Impassable provinces are declared in `map/climate.txt`, while `map/terrain.txt` defines an `impassable_mountains` terrain category. The previous zero wasteland result came from reading a nonexistent `wasteland` key in `default.map`. The baseline measured load time was 1506 ms and map vector capacity 23,108,216 bytes (excluding parser temporaries and process overhead). A PPM preview was emitted separately.
 
-Remaining work: adjacency types, terrain, rivers, positions, regional hierarchy, history, mods, scripts, saves, viewer and integration. No gameplay behavior is implied by parsing support.
+Remaining work includes full movement rules, historical command semantics, mods, saves and engine integration.
 
 Geometry increment: bitmap edge sharing, including horizontal wrap, now produces a sorted contiguous CSR graph. A separate CSR graph contains candidate traversable natural connections between like land/sea categories and parsed special links from `adjacencies.csv`; lakes and `climate.txt` impassables are excluded. These are candidate connectivity rules, not a verified recreation of EU4 army/naval access rules. Province bounds and pixel centroids use top-left image coordinates. The random-new-world RGB pairs remain ambiguous and first-definition-wins is only an SDK policy.
 

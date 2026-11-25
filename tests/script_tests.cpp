@@ -10,4 +10,13 @@ int main() {
   assert(doc.scalar(dated[0],"owner")=="DAN" && doc.scalar(dated[0],"name")=="two words");
   assert(date_key("1444.11.11")==14441111 && date_key("owner")==0);
   bool failed=false; try { (void)parse("a = {", "broken"); } catch(const std::runtime_error&) { failed=true; } assert(failed);
+  const auto punctuation=parse("\xef\xbb\xbf" "a=\"\" b=\"}\" c=\"x#y\" d={{x} {y}}", "quotes");
+  assert(punctuation.children(0,"a").size()==1);
+  assert(punctuation.scalar(0,"b")=="}" && punctuation.scalar(0,"c")=="x#y");
+  const auto nested=punctuation.children(0,"d").front();
+  assert(punctuation.children(nested).size()==2);
+  failed=false;
+  try { (void)parse("# comment\n a=}", "broken"); }
+  catch(const std::runtime_error& e) { failed=std::string_view(e.what()).find("broken:2")!=std::string_view::npos; }
+  assert(failed);
 }
