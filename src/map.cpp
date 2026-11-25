@@ -65,7 +65,8 @@ Map load_map(const std::filesystem::path& game_root) {
   }
   mark_list(config, "sea_starts", map.provinces, &Province::sea);
   mark_list(config, "lakes", map.provinces, &Province::lake);
-  mark_list(config, "wasteland", map.provinces, &Province::wasteland);
+  // The installed vanilla map declares impassable provinces in climate.txt.
+  mark_list(read_text(directory / "climate.txt"), "impassable", map.provinces, &Province::wasteland);
   std::ifstream file(directory / "provinces.bmp", std::ios::binary);
   if (!file) throw std::runtime_error("Cannot open provinces.bmp");
   unsigned char header[54]{}; file.read(reinterpret_cast<char*>(header), sizeof header);
