@@ -8,4 +8,6 @@ Validated on the local installation: MSVC 19.51.36260, CMake 4.4.4, Windows SDK 
 
 Remaining work: adjacency types, terrain, rivers, positions, regional hierarchy, history, mods, scripts, saves, viewer and integration. No gameplay behavior is implied by parsing support.
 
+Geometry increment: bitmap edge sharing, including horizontal wrap, now produces a sorted contiguous CSR graph. A separate CSR graph contains candidate traversable natural connections between like land/sea categories and parsed special links from `adjacencies.csv`; lakes and `climate.txt` impassables are excluded. These are candidate connectivity rules, not a verified recreation of EU4 army/naval access rules. Province bounds and pixel centroids use top-left image coordinates. The random-new-world RGB pairs remain ambiguous and first-definition-wins is only an SDK policy.
+
 Research: [jomini](https://github.com/rakaly/jomini) is a Rust parser candidate; [eu4save](https://github.com/rakaly/eu4save) is a Rust save candidate; [cwtools](https://github.com/cwtools/cwtools) and [eu4-indexer](https://github.com/Golden-Pigeon/eu4-indexer) are F# tooling candidates. [eu-toolkit](https://github.com/lnxnb/eu-toolkit) and [PolybiusTools](https://github.com/Arzyel/PolybiusTools) are mod tooling references. License verification is pending; no third-party source code was incorporated.

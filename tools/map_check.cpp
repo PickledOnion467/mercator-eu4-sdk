@@ -12,7 +12,7 @@ int main(int argc, char** argv) {
     std::size_t sea=0, lake=0, wasteland=0;
     for (const auto& p : map.provinces) { sea+=p.sea; lake+=p.lake; wasteland+=p.wasteland; }
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
-    std::cout << map.width << 'x' << map.height << " provinces=" << map.provinces.size()-1 << " undefined_pixels=" << unknown << " duplicate_colors=" << map.duplicate_colors << " sea=" << sea << " lake=" << lake << " wasteland=" << wasteland << " load_ms=" << elapsed << " map_bytes=" << map.pixels.capacity()*sizeof(std::uint16_t)+map.provinces.capacity()*sizeof(mercator::eu4::Province) << '\n';
+    std::cout << map.width << 'x' << map.height << " provinces=" << map.provinces.size()-1 << " undefined_pixels=" << unknown << " duplicate_colors=" << map.duplicate_colors << " sea=" << sea << " lake=" << lake << " wasteland=" << wasteland << " geometric_edges=" << map.geometry.edges.size() << " traversable_edges=" << map.traversable.edges.size() << " load_ms=" << elapsed << " stored_bytes=" << map.pixels.capacity()*sizeof(std::uint16_t)+map.provinces.capacity()*sizeof(mercator::eu4::Province)+map.geometry.edges.capacity()*sizeof(mercator::eu4::Connection)+map.traversable.edges.capacity()*sizeof(mercator::eu4::Connection)+map.geometry.offsets.capacity()*sizeof(std::uint32_t)+map.traversable.offsets.capacity()*sizeof(std::uint32_t) << '\n';
     if (argc == 3) {
       std::ofstream image(argv[2], std::ios::binary);
       image << "P6\n" << map.width << ' ' << map.height << "\n255\n";

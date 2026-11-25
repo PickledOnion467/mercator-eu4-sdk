@@ -20,6 +20,11 @@ int main() {
   assert(map.width==2 && map.height==2 && map.duplicate_colors==1);
   assert(map.at(0,0)==1 && map.at(1,0)==2 && map.at(0,1)==3 && map.at(1,1)==1);
   assert(map.provinces[1].wasteland && map.provinces[2].sea && map.provinces[3].lake);
+  assert(map.provinces[1].pixel_count==2 && map.provinces[1].min_x==0 && map.provinces[1].max_x==1);
+  assert(map.provinces[1].centroid_x==0.5 && map.provinces[1].centroid_y==0.5);
+  assert(map.geometry.offsets.size()==map.provinces.size()+1);
+  assert(map.geometry.begin(1)!=map.geometry.end(1));
+  assert(map.traversable.begin(1)==map.traversable.end(1)); // impassable, despite shared borders
   fs::remove(root / "map" / "provinces.bmp");
   bool missing = false;
   try { (void)mercator::eu4::load_map(root); } catch (...) { missing = true; }

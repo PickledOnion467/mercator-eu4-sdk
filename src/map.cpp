@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
+#include <algorithm>
 
 namespace mercator::eu4 {
 namespace {
@@ -86,6 +87,53 @@ Map load_map(const std::filesystem::path& game_root) {
       map.pixels[std::size_t(y)*map.width+x] = found == colors.end() ? 0 : found->second;
     }
   }
+  std::vector<std::vector<Connection>> geometry(map.provinces.size()), traversable(map.provinces.size());
+  auto add = [](auto& graph, std::uint16_t a, std::uint16_t b, std::uint16_t through, std::uint8_t kind) {
+    if (!a || !b || a == b) return;
+    graph[a].push_back({b,through,kind}); graph[b].push_back({a,through,kind});
+  };
+  for (std::uint32_t y=0; y<map.height; ++y) for (std::uint32_t x=0; x<map.width; ++x) {
+    const auto id = map.at(x,y);
+    if (!id) continue;
+    auto& province = map.provinces[id];
+    province.min_x = std::min(province.min_x,x); province.max_x = std::max(province.max_x,x);
+    province.min_y = std::min(province.min_y,y); province.max_y = std::max(province.max_y,y);
+    ++province.pixel_count; province.centroid_x += x; province.centroid_y += y;
+    auto neighbor = [&](std::uint16_t other) {
+      if (other == id || !other) return;
+      add(geometry,id,other,0,0);
+      const auto& p = map.provinces[other];
+      if (!province.wasteland && !p.wasteland && !province.lake && !p.lake && province.sea == p.sea) add(traversable,id,other,0,0);
+    };
+    if (x+1<map.width) neighbor(map.at(x+1,y));
+    else neighbor(map.at(0,y)); // cylindrical horizontal wrap
+    if (y+1<map.height) neighbor(map.at(x,y+1));
+  }
+  for (auto& p : map.provinces) if (p.pixel_count) { p.centroid_x /= p.pixel_count; p.centroid_y /= p.pixel_count; }
+  std::ifstream specials(directory / "adjacencies.csv", std::ios::binary);
+  if (specials) while (std::getline(specials,line)) {
+    const auto comment = line.find('#'); if (comment != std::string::npos) line.resize(comment);
+    std::string_view fields[4]; std::size_t start=0; bool valid=true;
+    for (auto& field : fields) { auto end=line.find(';',start); if(end==std::string::npos){valid=false;break;} field=std::string_view(line).substr(start,end-start); start=end+1; }
+    if (!valid) continue;
+    try {
+      const auto a=number(fields[0]), b=number(fields[1]);
+      const auto through=fields[3]=="-1" ? 0 : number(fields[3]);
+      if (a>=map.provinces.size() || b>=map.provinces.size() || through>=map.provinces.size()) continue;
+      const std::uint8_t kind=fields[2]=="sea" ? 1 : fields[2]=="canal" ? 2 : 3;
+      if (fields[2]=="impassable") continue;
+      if (!map.provinces[a].wasteland && !map.provinces[b].wasteland) add(traversable,static_cast<std::uint16_t>(a),static_cast<std::uint16_t>(b),static_cast<std::uint16_t>(through),kind);
+    } catch (...) { /* headers and sentinel rows */ }
+  }
+  auto compact = [](auto& source, Graph& target) {
+    target.offsets.reserve(source.size()+1); target.offsets.push_back(0);
+    for (auto& row : source) {
+      std::sort(row.begin(),row.end(),[](auto a,auto b){ return a.to<b.to || (a.to==b.to && a.kind<b.kind); });
+      row.erase(std::unique(row.begin(),row.end(),[](auto a,auto b){return a.to==b.to && a.kind==b.kind && a.through==b.through;}),row.end());
+      target.edges.insert(target.edges.end(),row.begin(),row.end()); target.offsets.push_back(static_cast<std::uint32_t>(target.edges.size()));
+    }
+  };
+  compact(geometry,map.geometry); compact(traversable,map.traversable);
   return map;
 }
 }
