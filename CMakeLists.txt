@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(MercatorEU4SDK LANGUAGES CXX)
+add_library(mercator_eu4 STATIC src/map.cpp)
+target_include_directories(mercator_eu4 PUBLIC include)
+target_compile_features(mercator_eu4 PUBLIC cxx_std_20)
+add_executable(eu4_map_check tools/map_check.cpp)
+target_link_libraries(eu4_map_check PRIVATE mercator_eu4)
