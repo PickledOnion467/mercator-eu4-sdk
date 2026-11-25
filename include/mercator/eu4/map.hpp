@@ -20,6 +20,7 @@ struct Map {
   std::vector<Province> provinces; // Indexed by EU4 province ID; slot zero is empty.
   std::vector<std::uint16_t> pixels; // Row major, top to bottom; zero means undefined.
   std::uint32_t duplicate_colors = 0;
+  std::uint32_t definitions_above_limit = 0;
   Graph geometry, traversable;
   std::uint16_t at(std::uint32_t x, std::uint32_t y) const { return pixels.at(std::size_t(y)*width+x); }
 };

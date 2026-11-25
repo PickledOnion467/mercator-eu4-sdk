@@ -60,6 +60,11 @@ std::vector<Mod> discover_mods(const fs::path& user_directory,const std::vector<
   std::sort(mods.begin(),mods.end(),[](const auto& a,const auto& b){return a.descriptor<b.descriptor;});
   return mods;
 }
+Mod read_mounted_mod(const fs::path& file,const fs::path& payload) {
+  auto mod=descriptor(file,{},true);
+  mod.directory=payload;
+  return mod;
+}
 DataFiles::DataFiles(fs::path vanilla,std::vector<Mod> mods) {
   Mod base;
   base.directory=std::move(vanilla);

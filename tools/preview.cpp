@@ -1,4 +1,5 @@
 #include "mercator/eu4/scenario.hpp"
+#include "mercator/eu4/data_files.hpp"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -60,10 +61,17 @@ void render(const mercator::eu4::Scenario& s,const std::filesystem::path& path,s
 }
 }
 int main(int argc,char** argv) {
-  if(argc!=3) { std::cerr<<"Usage: eu4_preview GAME_ROOT OUTPUT_DIRECTORY\n"; return 2; }
+  if(argc<3 || (argc-3)%3) { std::cerr<<"Usage: eu4_preview GAME_ROOT OUTPUT_DIRECTORY [--layer DESCRIPTOR PAYLOAD ...]\n"; return 2; }
   try {
     const auto start=std::chrono::steady_clock::now();
-    const auto scenario=mercator::eu4::load_scenario(argv[1],14441111);
+    std::vector<mercator::eu4::Mod> mods;
+    for(int i=3;i<argc;i+=3) {
+      if(std::string_view(argv[i])!="--layer") throw std::runtime_error("Expected --layer DESCRIPTOR PAYLOAD");
+      mods.push_back(mercator::eu4::read_mounted_mod(argv[i+1],argv[i+2]));
+    }
+    const auto scenario=mercator::eu4::load_scenario(mercator::eu4::DataFiles(argv[1],std::move(mods)),14441111);
+    const auto unmapped=std::count(scenario.map.pixels.begin(),scenario.map.pixels.end(),0);
+    std::cout<<"unmapped_pixels="<<unmapped<<" definitions_above_limit="<<scenario.map.definitions_above_limit<<"\n";
     const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
     std::cout<<"countries="<<scenario.countries.size()-1<<" snapshot_ms="<<elapsed<<"\n";
     const auto& g=scenario.geography;

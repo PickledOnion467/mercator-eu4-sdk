@@ -8,12 +8,18 @@ struct Person {
   std::string name, dynasty, birth_date;
   std::array<int,3> skills{};
 };
+struct HistoricalLeader {
+  std::string name, type;
+  std::uint32_t from=0, death=0;
+  std::array<int,4> pips{}; // fire, shock, maneuver, siege
+};
 struct Country {
   std::string tag, name, definition, government, technology_group, unit_type, culture, religion;
   std::filesystem::path flag;
   std::array<unsigned char,3> color{};
   unsigned capital=0, rank=0;
   Person ruler, heir;
+  std::vector<HistoricalLeader> leaders; // Dated definitions through the snapshot date, including expired records.
   std::vector<std::string> unhandled_history_keys;
 };
 struct Point {

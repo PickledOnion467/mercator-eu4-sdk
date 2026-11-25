@@ -63,7 +63,8 @@ Map load_map(const DataFiles& files) {
       begin = end+1;
     }
     if (!valid || !fields[0]) continue;
-    if (fields[0] >= map.provinces.size() || fields[0] > UINT16_MAX || fields[1]>255 || fields[2]>255 || fields[3]>255) throw std::runtime_error("Invalid definition.csv row");
+    if (fields[0] > UINT16_MAX || fields[1]>255 || fields[2]>255 || fields[3]>255) throw std::runtime_error("Invalid definition.csv row");
+    if (fields[0] >= map.provinces.size()) { ++map.definitions_above_limit; continue; }
     auto rgb = fields[1] | fields[2]<<8 | fields[3]<<16;
     if (!colors.emplace(rgb, static_cast<std::uint16_t>(fields[0])).second) ++map.duplicate_colors;
     map.provinces[fields[0]].rgb = rgb;

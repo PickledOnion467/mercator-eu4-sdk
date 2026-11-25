@@ -8,8 +8,8 @@ namespace mercator::eu4 {
 namespace {
 script::Document read_history(const DataFiles& files,const std::filesystem::path& path) {
   std::ifstream in(files.resolve(path),std::ios::binary);
-  if(!in) throw std::runtime_error("Cannot open history "+path.string());
-  return script::parse(std::string(std::istreambuf_iterator<char>(in),{}),path.string());
+  if(!in) throw std::runtime_error("Cannot open history "+display_path(path));
+  return script::parse(std::string(std::istreambuf_iterator<char>(in),{}),display_path(path));
 }
 void include(std::vector<std::string>& side,const std::string& tag) {
   if(std::find(side.begin(),side.end(),tag)==side.end()) side.push_back(tag);

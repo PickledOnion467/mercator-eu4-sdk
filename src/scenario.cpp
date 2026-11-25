@@ -11,8 +11,8 @@ namespace {
 using namespace std::filesystem;
 script::Document read_script(const path& file) {
   std::ifstream input(file,std::ios::binary);
-  if(!input) throw std::runtime_error("Cannot open " + file.string());
-  return script::parse(std::string(std::istreambuf_iterator<char>(input),{}),file.string());
+  if(!input) throw std::runtime_error("Cannot open " + display_path(file));
+  return script::parse(std::string(std::istreambuf_iterator<char>(input),{}),display_path(file));
 }
 int integer(std::string_view value) {
   int result=0;
@@ -30,6 +30,18 @@ void country_history(Country& country,const script::Document& doc,std::uint32_t 
   }
   std::sort(blocks.begin(),blocks.end());
   blocks.insert(blocks.begin(),{0,0});
+  const auto leader=[&](unsigned child,unsigned when) {
+    HistoricalLeader value;
+    value.name=doc.scalar(child,"name");
+    value.type=doc.scalar(child,"type");
+    value.from=when;
+    value.death=script::date_key(doc.scalar(child,"death_date"));
+    auto maneuver=doc.scalar(child,"maneuver");
+    if(maneuver.empty()) maneuver=doc.scalar(child,"manuever");
+    value.pips={integer(doc.scalar(child,"fire")),integer(doc.scalar(child,"shock")),
+                integer(maneuver),integer(doc.scalar(child,"siege"))};
+    country.leaders.push_back(std::move(value));
+  };
   for(const auto& [when,id] : blocks) for(auto child : doc.children(id)) {
     const auto& n=doc.nodes[child];
     if(n.key=="capital") country.capital=integer(n.value);
@@ -39,6 +51,7 @@ void country_history(Country& country,const script::Document& doc,std::uint32_t 
     else if(n.key=="unit_type") country.unit_type=n.value;
     else if(n.key=="primary_culture") country.culture=n.value;
     else if(n.key=="religion") country.religion=n.value;
+    else if(n.block && n.key=="leader") leader(child,when);
     else if(n.block && (n.key=="monarch" || n.key=="heir")) {
       Person person;
       person.name=doc.scalar(child,"name");
@@ -46,6 +59,7 @@ void country_history(Country& country,const script::Document& doc,std::uint32_t 
       person.birth_date=doc.scalar(child,"birth_date");
       person.skills={integer(doc.scalar(child,"adm")),integer(doc.scalar(child,"dip")),integer(doc.scalar(child,"mil"))};
       (n.key=="monarch" ? country.ruler : country.heir)=std::move(person);
+      for(auto nested : doc.children(child,"leader")) if(doc.nodes[nested].block) leader(nested,when);
     } else if(!n.key.empty() && !script::date_key(n.key) &&
               std::find(country.unhandled_history_keys.begin(),country.unhandled_history_keys.end(),n.key)==country.unhandled_history_keys.end()) {
       country.unhandled_history_keys.push_back(n.key);
@@ -95,14 +109,14 @@ Scenario load_scenario(const DataFiles& data,std::uint32_t date) {
     }
   }
   for(const auto& file : data.list("history/countries",".txt")) {
-    const auto found=tags.find(file.filename().string().substr(0,3));
+    const auto found=tags.find(display_path(file.filename()).substr(0,3));
     if(found!=tags.end()) country_history(result.countries[found->second],read_script(data.resolve(file)),date);
   }
   auto localization=data.list("localisation",".yml");
   const auto replacements=data.list("localisation/replace",".yml");
   localization.insert(localization.end(),replacements.begin(),replacements.end());
   for(const auto& file : localization) {
-    if(!file.stem().string().ends_with("_l_english")) continue;
+    if(!display_path(file.stem()).ends_with("_l_english")) continue;
     std::ifstream input(data.resolve(file),std::ios::binary);
     for(std::string line; std::getline(input,line);) {
       const auto start=line.find_first_not_of(" \t");

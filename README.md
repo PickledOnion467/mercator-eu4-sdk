@@ -1,5 +1,64 @@
 # Project Mercator EU4 SDK
 
+## Advanced compatibility tools
+
+The optional Python launcher adapter accepts an ordered list of descriptor/payload pairs,
+or reads enabled mod positions from the observed Paradox Launcher SQLite schema in read-only
+mode. Workshop IDs resolve against explicitly supplied content directories. ZIP payloads
+are staged into an isolated temporary directory, with path traversal, symlinks, duplicate
+names and oversized archives rejected. The compiled C++ overlay sees the staged data through
+the same interface as directory mods. Direct C++ archive mounting, unsupported launcher
+schemas, automatic dependency enabling and Steam-library discovery remain outside this interface.
+
+    python tools/launcher.py PREVIEW_EXE GAME_ROOT OUTPUT_DIRECTORY --scratch SCRATCH --layer DESCRIPTOR ZIP_OR_DIRECTORY
+    python tools/launcher.py PREVIEW_EXE GAME_ROOT OUTPUT_DIRECTORY --scratch SCRATCH --launcher-db DATABASE --workshop WORKSHOP_APP_DIRECTORY
+
+Append --list to inspect the resolved playset without generating a snapshot. Additional
+explicit layers append after the playset and the C++ dependency checks still apply.
+Anbennar Workshop item 1385440355 loaded at 1444 with 1,464 country tags, 271 regions,
+eight modeled active wars and zero unmapped bitmap pixels. The Debug load took 16,907 ms
+before rendering. The configured dimensions were 5632 by 2048. Its definition CSV contains
+961 entries above the configured limit. They are counted and ignored by ID, and the bitmap
+run confirms that no pixels became unmapped. This is a snapshot and preview check.
+Game startup effects, all mod script semantics, and different-dimension total conversions
+remain unverified.
+
+The vanilla zero-active-war result follows the installed files. CrusadeOfVarna.txt removes
+the remaining opposition on 1444-11-11, and HundredYearsWar.txt first adds participants
+on 1447-05-22. The snapshot applies all dated changes up to and including the start date.
+Explicit country history leaders and leaders nested under monarch/heir records are now
+captured with type, pips and dates. This preserves definitions, including expired records.
+It does not infer an active military roster or instantiate armies, fleets or mercenaries.
+
+    eu4_definitions GAME_ROOT OUTPUT.tsv
+    eu4_inventory GAME_ROOT INVENTORY.tsv
+    python tools/compatibility_db.py INVENTORY.tsv DATABASE.sqlite RANKING.tsv
+    python tools/compare_save.py COMPARE_EXE GAME_ROOT SAVE REPORT.tsv SCRATCH
+
+The static catalog retains parsed documents and top-level declaration references in
+contiguous vectors. Units are keyed by file stem. Nested groups remain navigable as
+script nodes. The installed scan yielded 723 documents and 10,839 declarations.
+Cross-reference validation currently checks building prerequisites only. The compatibility
+database groups observed script occurrences by context and retains parent keys, source
+locations and argument shape. Its editable verification table separates observed evidence
+from verified semantics. The generated database is a fresh index and replaces the
+specified database output. The ranking reflects occurrence counts for unassessed
+context candidates and is not a list of verified missing engine commands.
+
+The comparator reads an original uncompressed EU4txt save or its gamestate and meta members in a ZIP,
+and compares selected province fields with a vanilla history snapshot at the save date.
+It reports save date, player, country record count and province differences. Differences
+can reflect play history, enabled mods, and SDK limitations. The tool does not treat them
+as parity failures. Binary gamestate, extended metadata, economic or military state comparison,
+and a complete gameplay reference database remain open.
+
+The installed defines provide an initial reference for action base costs. At zero
+modifiers and before any cost adjustment, the configured inputs are 600 monarch power
+for advancement of technology and 100 administrative power for boosting stability.
+The SDK does not evaluate eligibility, ahead-of-time penalties, institutions, stability
+cost modifiers, or the final amount charged. The AE cap boundary cases below document
+only the capped province development contribution, not total aggressive expansion.
+
 ## Mod overlays, international history, trade and saves
 
 Use DataFiles with the vanilla directory and an ordered vector of enabled Mod descriptors.

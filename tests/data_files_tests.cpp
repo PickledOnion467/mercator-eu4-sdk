@@ -1,6 +1,7 @@
 #include "mercator/eu4/data_files.hpp"
 #include "mercator/eu4/history.hpp"
 #include "mercator/eu4/trade.hpp"
+#include "mercator/eu4/definitions.hpp"
 #include <fstream>
 #include <stdexcept>
 
@@ -29,6 +30,7 @@ int main() {
   write(base/"common/tradenodes/test.txt",
         "upstream={location=1 inland=yes members={1} outgoing={name=downstream path={2}}} "
         "downstream={location=2 members={2}}");
+  write(base/"common/buildings/test.txt","foundation={} upgrade={previous=foundation} broken={previous=missing}");
   const auto mods=discover_mods(user,{workshop});
   if(mods.size()!=2 || mods[1].workshop_id!="42") return 1;
   const DataFiles files(base,mods);
@@ -46,6 +48,9 @@ int main() {
      trade.province_node[1]!=1 || trade.province_node[2]!=2 ||
      trade.route_provinces!=std::vector<unsigned>{2} ||
      trade.outgoing_offsets!=std::vector<unsigned>{0,0,1,1}) return 6;
+  const auto definitions=load_static_definitions(files);
+  if(definitions.entries.size()!=3 || definitions.diagnostics.size()!=1 ||
+     definitions.diagnostics[0].find("missing building prerequisite missing for broken")==std::string::npos) return 7;
   try { const DataFiles bad(base,{mods[1],mods[0]}); }
   catch(const std::runtime_error&) { return 0; }
   return 4;

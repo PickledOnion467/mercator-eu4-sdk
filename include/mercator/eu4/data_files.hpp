@@ -4,12 +4,17 @@
 #include <vector>
 
 namespace mercator::eu4 {
+inline std::string display_path(const std::filesystem::path& path) {
+  const auto utf8=path.u8string();
+  return {utf8.begin(),utf8.end()};
+}
 struct Mod {
   std::string name, workshop_id;
   std::filesystem::path descriptor, directory, archive;
   std::vector<std::string> dependencies;
   std::vector<std::filesystem::path> replace_paths;
 };
+Mod read_mounted_mod(const std::filesystem::path& descriptor,const std::filesystem::path& payload);
 std::vector<Mod> discover_mods(const std::filesystem::path& user_directory,
                               const std::vector<std::filesystem::path>& workshop_directories);
 class DataFiles {
