@@ -1,0 +1,55 @@
+#include "mercator/eu4/history.hpp"
+#include <algorithm>
+#include <charconv>
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+
+namespace mercator::eu4 {
+ProvinceHistory evaluate_province(const script::Document& document, std::uint16_t id, std::uint32_t date) {
+  ProvinceHistory out; out.original_id=id;
+  auto apply=[&](std::uint32_t parent) {
+    for(auto child : document.children(parent)) {
+      const auto& n=document.nodes[child];
+      if(n.block) continue;
+      auto set_number=[&](int& target) { int value=0; auto [end,ec]=std::from_chars(n.value.data(),n.value.data()+n.value.size(),value); if(ec==std::errc{} && end==n.value.data()+n.value.size()) target=value; };
+      if(n.key=="owner") out.owner=n.value;
+      else if(n.key=="controller") out.controller=n.value;
+      else if(n.key=="culture") out.culture=n.value;
+      else if(n.key=="religion") out.religion=n.value;
+      else if(n.key=="trade_goods") out.trade_goods=n.value;
+      else if(n.key=="base_tax") set_number(out.base_tax);
+      else if(n.key=="base_production") set_number(out.base_production);
+      else if(n.key=="base_manpower") set_number(out.base_manpower);
+      else if(n.key=="add_base_tax") { int v=0; set_number(v); out.base_tax+=v; }
+      else if(n.key=="add_base_production") { int v=0; set_number(v); out.base_production+=v; }
+      else if(n.key=="add_base_manpower") { int v=0; set_number(v); out.base_manpower+=v; }
+      else if(n.key=="add_core") out.cores.push_back(n.value);
+      else if(n.key=="remove_core") std::erase(out.cores,n.value);
+      else if(n.key=="add_claim") out.claims.push_back(n.value);
+      else if(n.key=="remove_claim") std::erase(out.claims,n.value);
+    }
+  };
+  apply(0);
+  std::vector<std::pair<std::uint32_t,std::uint32_t>> dated;
+  for(auto child : document.children(0)) if(document.nodes[child].block) { auto when=script::date_key(document.nodes[child].key); if(when && when<=date) dated.emplace_back(when,child); }
+  std::stable_sort(dated.begin(),dated.end());
+  for(auto [when,child] : dated) apply(child);
+  if(out.controller.empty()) out.controller=out.owner;
+  return out;
+}
+std::vector<ProvinceHistory> load_province_history(const std::filesystem::path& root, std::uint32_t date, std::uint32_t max_id) {
+  std::vector<ProvinceHistory> result(max_id+1);
+  const auto path=root/"history"/"provinces";
+  for(const auto& entry:std::filesystem::directory_iterator(path)) {
+    if(!entry.is_regular_file() || entry.path().extension()!=".txt") continue;
+    const auto name=entry.path().filename().string();
+    std::uint32_t id=0; auto [end,ec]=std::from_chars(name.data(),name.data()+name.size(),id);
+    if(ec!=std::errc{} || id==0 || id>max_id || id>UINT16_MAX || (end!=name.data()+name.size() && *end!=' ' && *end!='-')) continue;
+    std::ifstream file(entry.path(),std::ios::binary);
+    std::string contents(std::istreambuf_iterator<char>{file},{});
+    result[id]=evaluate_province(script::parse(contents,entry.path().string()),static_cast<std::uint16_t>(id),date);
+  }
+  return result;
+}
+}
