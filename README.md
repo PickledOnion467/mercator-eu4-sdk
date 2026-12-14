@@ -1,5 +1,7 @@
 # Project Mercator EU4 SDK
 
+The EU4 data layer of [Mercator](https://github.com/PickledOnion467/mercator): readers for Europa Universalis IV's map, history, scripts, saves and mods, written in a Codex session on 25 November 2026. Mercator builds against the tag `pinned-cfcdf6b`. Licensed under the GNU GPL version 3 (see LICENSE). Unofficial; not affiliated with Paradox Interactive.
+
 ## Advanced compatibility tools
 
 The optional Python launcher adapter accepts an ordered list of descriptor/payload pairs,
